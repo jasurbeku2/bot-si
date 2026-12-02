@@ -22,7 +22,19 @@ from aiogram.utils.keyboard import InlineKeyboardBuilder
 #   DB_PATH         - (ixtiyoriy) bazaning joyi, masalan /data/bot.db
 TOKEN = os.getenv("BOT_TOKEN", "").strip()
 ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "").strip()
-GROQ_API_KEY = os.getenv("GROQ_API_KEY", "").strip()
+
+
+def clean_key(raw):
+    """Kalitdagi ortiqcha belgilarni (bo'sh joy, qator, qo'shtirnoq, 'Bearer') tozalaydi."""
+    raw = (raw or "").strip().strip("\"'")
+    if "=" in raw:
+        raw = raw.split("=")[-1]
+    if raw.lower().startswith("bearer"):
+        raw = raw[6:]
+    return "".join(ch for ch in raw if 33 <= ord(ch) <= 126)
+
+
+GROQ_API_KEY = clean_key(os.getenv("GROQ_API_KEY", ""))
 GROQ_MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b").strip()
 GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
 DEFAULT_COOLDOWN_MIN = 30
@@ -718,7 +730,14 @@ async def ai_test_msg(message: Message, state: FSMContext):
 
 async def main():
     await bot.delete_webhook(drop_pending_updates=True)
-    logging.info("Bot ishga tushdi. AI: %s", "yoqilgan" if GROQ_API_KEY else "kalit yo'q")
+    if GROQ_API_KEY:
+        logging.info(
+            "Bot ishga tushdi. AI kaliti: %s... (uzunligi %d)",
+            GROQ_API_KEY[:4],
+            len(GROQ_API_KEY),
+        )
+    else:
+        logging.info("Bot ishga tushdi. AI kaliti kiritilmagan")
     await dp.start_polling(bot)
 
 
