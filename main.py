@@ -1,6 +1,7 @@
 import asyncio
 import logging
 import os
+import re
 import sqlite3
 import sys
 import time
@@ -26,6 +27,9 @@ ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "").strip()
 
 def clean_key(raw):
     """Kalitdagi ortiqcha belgilarni (bo'sh joy, qator, qo'shtirnoq, 'Bearer') tozalaydi."""
+    m = re.search(r"gsk_[A-Za-z0-9]+", raw or "")
+    if m:  # butun curl buyrug'i qo'yilgan bo'lsa ham, kalitning o'zini ajratib oladi
+        return m.group(0)
     raw = (raw or "").strip().strip("\"'")
     if "=" in raw:
         raw = raw.split("=")[-1]
